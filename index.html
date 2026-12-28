@@ -88,11 +88,13 @@ const ORG=new Map((window.ALL||[]).map(a=>[a[0],a[2]]));
 for(const x of items)x.org=ORG.get(x.id)||'';
 const haveId=new Set(items.map(x=>x.id)),haveUrl=new Set(items.map(x=>url(x.id))),haveT=new Set(items.map(x=>norm(x.t)));
 function add(x){
-  const u=x.url||url(x.id),n=norm(x.t);if(haveUrl.has(u)||haveT.has(n))return;
+  const u=x.url||url(x.id),n=norm(x.t);if(haveUrl.has(u)||haveT.has(n)){haveUrl.add(u);return}
   haveUrl.add(u);haveT.add(n);items.push(x);
 }
 for(const[id,t,org,d,u,why]of window.ALL||[])if(!haveId.has(id)&&!/같은 (공고|사업)|중복 (게시|공고)/.test(why))add({d,t,id,url:u,org});
 for(const[first,src,t,d,u]of window.BOARD||[])add({d,t,id:u,url:u,org:'',src,first});
+// board.js가 아직 갱신되지 않은 날에도 새 게시판 공고가 빠지지 않게 한다
+for(const[k,list]of Object.entries(D.fresh||{}))for(const f of list)if(!f[0]&&f[1].startsWith('게시판'))add({d:f[4],t:f[2],id:f[3],url:f[3],org:'',src:f[1].replace('게시판 · ',''),first:k});
 const seen=new Set(D.checked.ids.split(' '));
 const toDate=s=>new Date(2000+ +s.slice(0,2),+s.slice(2,4)-1,+s.slice(4));
 const dday=s=>Math.round((toDate(s)-toDate(today))/864e5);
