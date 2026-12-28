@@ -54,14 +54,23 @@ main>details>div{padding:8px 8px 2px}
 #lock input,#lock button{width:100%;box-sizing:border-box;margin-top:8px;padding:12px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
 #lock button{background:var(--acc);color:#fff;border-color:var(--acc)}
 [hidden]{display:none!important}
+.row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.row a{min-width:0;overflow-wrap:anywhere}
+.chk{flex:none;padding:2px 10px;font-size:13px}
+#s7{--c:#b0306a}@media (prefers-color-scheme:dark){#s7{--c:#f08cb8}}
+#side{max-width:720px;margin:0 auto;padding:0 14px 32px}
+#side li{font-size:12px;padding:6px 8px;overflow-wrap:anywhere}
+#side input,#side button{font:inherit;font-size:13px;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--fg)}
+@media (min-width:1200px){#side{position:fixed;top:20px;right:12px;width:220px;max-height:calc(100vh - 40px);overflow:auto;padding:0}}
 </style>
 </head>
 <body>
 <form id="lock">
 <h1>지원사업 공고 달력</h1>
+<input id="name" placeholder="이름" aria-label="이름" autocomplete="name" maxlength="20" required>
 <input id="pw" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" required>
 <button>들어가기</button>
 <p class="mut" id="msg" aria-live="polite"></p>
+<p class="mut" id="notice" hidden>접속하면 이름, IP 주소, 시각이 기록됩니다.</p>
 </form>
 <main id="app" hidden>
 <h1>지원사업 공고 달력</h1>
@@ -75,12 +84,30 @@ main>details>div{padding:8px 8px 2px}
 <p class="mut" id="legend"></p>
 <details id="s0" hidden><summary id="h0"></summary><div id="b0"></div></details>
 <details id="s1" open><summary id="h1"></summary><div id="b1"></div></details>
+<details id="s7" hidden><summary id="h7"></summary><div id="b7"></div></details>
 <details id="s4"><summary id="h4"></summary><div id="b4"></div></details>
 <details id="s6"><summary id="h6"></summary><div id="b6"></div></details>
 <p class="mut" id="foot"></p>
 </main>
+<aside id="side" hidden>
+<div class="mut" id="who"></div>
+<form id="admin">
+<input id="apw" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="off" required>
+<button>접속 기록 보기</button>
+</form>
+<p class="mut" id="smsg" aria-live="polite"></p>
+<ul id="log"></ul>
+</aside>
 <script src="enc.js"></script>
 <script>
+// 접속 기록·체크 서버 주소 (server/README.md). 비어 있으면 두 기능은 꺼진다.
+const API='';
+let user={name:'',pw:''},marks=new Map(),paint=()=>{};
+async function call(action,more){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({action,name:user.name,pw:user.pw,...more})});
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
+}
 function startApp(){
 const D=window.DATA,pad=n=>String(n).padStart(2,'0');
 const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));
@@ -123,7 +150,22 @@ function li(x){
   if(note)top.append(el('span','tag hot',note));
   else if(seen.has(x.id))top.append(el('span','tag','원문 마감일 일치'));
   const a=el('a',null,x.t);a.href=x.url||url(x.id);a.target='_blank';a.rel='noopener';
-  e.append(top,a);return e;
+  e.append(top,row(a,x.id));return e;
+}
+function row(a,id){
+  const d=el('div','row');d.append(a);if(!API)return d;
+  const b=el('button','chk');b.type='button';b.dataset.id=id;mark(b);
+  b.onclick=async()=>{
+    b.disabled=true;
+    try{marks=toMap((await call('check',{item:id,on:!(marks.get(id)||[])[1]})).checks);$('smsg').textContent='';paint()}
+    catch(err){$('smsg').textContent='체크를 저장하지 못했습니다.'}
+    b.disabled=false;
+  };
+  d.append(b);return d;
+}
+function mark(b){
+  const[n,mine]=marks.get(b.dataset.id)||[0,0];
+  b.textContent='✓ '+n;b.setAttribute('aria-pressed',!!mine);b.setAttribute('aria-label','체크 '+n);
 }
 function fill(ul,list,empty){ul.replaceChildren(...list.map(li));if(!list.length)ul.append(el('li','mut',empty))}
 const PL=window.PLAN||[];
@@ -188,6 +230,11 @@ function search(){
   part('공고 예정',plans);
   box.append(el('p','mut',n?'검색어를 지우면 결과가 닫힙니다.':'맞는 공고가 없습니다. 공고 시트, 게시판, 공고 예정에서 찾습니다.'));
 }
+paint=()=>{
+  const list=items.filter(x=>marks.has(x.id)).sort((a,b)=>marks.get(b.id)[0]-marks.get(a.id)[0]||(a.d||'999999').localeCompare(b.d||'999999'));
+  $('h7').textContent='체크 표시 '+list.length+'건';group('b7',list,'체크한 공고가 없습니다.');
+  document.querySelectorAll('.chk').forEach(mark);
+};
 $('q').addEventListener('input',search);
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
@@ -203,31 +250,57 @@ render();
     const e=el('li'),top=el('div');
     if(d){const n=dday(d);top.append(el('span','tag'+(n>=0&&n<=7?' hot':''),'마감 '+md(d)+' · '+(n>0?'D-'+n:n?'지남':'D-day')))}
     else top.append(el('span','tag','상시·미정'));
-    let name=el('div',null,t);if(u){name=el('div');const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';name.append(a)}
+    let name=el('div',null,t);
+    if(u){const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';const same=items.find(x=>(x.url||url(x.id))===u);name=row(a,same?same.id:u)}
     e.append(top,name,el('div','mut',sum),el('div','mut','조건: '+cond));ul.append(e);
   }
   $('h0').textContent='AI 요약 · '+md(A.posted)+' 적합 '+A.items.length+'건';
   $('b0').replaceChildren(note,ul);$('s0').hidden=false;
 })();
 }
+const toMap=list=>new Map(list.map(([id,n,mine])=>[id,[n,mine]]));
 const form=document.getElementById('lock'),msg=document.getElementById('msg');
 const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
-async function unlock(pw){
+async function unlock(pw,name){
   const E=window.ENC;
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(E.salt),iterations:E.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   const code=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(E.iv)},k,bytes(E.data)));
   const sc=document.createElement('script');sc.textContent=code;document.body.append(sc);
+  user={name,pw};
   form.hidden=true;document.getElementById('app').hidden=false;startApp();
-  try{sessionStorage.setItem('pw',pw)}catch(e){}
+  try{sessionStorage.setItem('pw',pw);localStorage.setItem('name',name)}catch(e){}
+  document.getElementById('side').hidden=false;
+  document.getElementById('who').textContent=name+' 님';
+  if(!API){document.getElementById('admin').hidden=true;return}
+  document.getElementById('s7').hidden=false;paint();
+  call('visit').then(r=>{marks=toMap(r.checks);paint()})
+    .catch(()=>{document.getElementById('smsg').textContent='서버에 연결하지 못했습니다. 체크 수가 보이지 않을 수 있습니다.'});
 }
 form.onsubmit=async e=>{
   e.preventDefault();msg.textContent='확인 중…';
-  try{await unlock(document.getElementById('pw').value)}
+  const name=document.getElementById('name').value.trim();
+  if(!name){msg.textContent='이름을 적어 주세요.';return}
+  try{await unlock(document.getElementById('pw').value,name)}
   catch(err){msg.textContent=err.name==='OperationError'?'비밀번호가 맞지 않습니다.':'화면을 열지 못했습니다. 새로고침해 주세요.'}
 };
-let saved;try{saved=sessionStorage.getItem('pw')}catch(e){}
-if(saved)unlock(saved).catch(()=>{try{sessionStorage.removeItem('pw')}catch(e){}});
+document.getElementById('admin').onsubmit=async e=>{
+  e.preventDefault();
+  const smsg=document.getElementById('smsg'),log=document.getElementById('log'),apw=document.getElementById('apw');
+  try{
+    const{visits}=await call('log',{admin:apw.value});
+    apw.value='';smsg.textContent='최근 접속 '+visits.length+'건';
+    log.replaceChildren(...visits.map(v=>{
+      const li=document.createElement('li');li.title=v.agent;
+      const when=new Date(v.at.replace(' ','T')+'Z').toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+      li.textContent=when+' · '+v.name+' · '+v.ip;return li;
+    }));
+  }catch(err){log.replaceChildren();smsg.textContent=err.message==='403'?'관리자 비밀번호가 맞지 않습니다.':'접속 기록을 불러오지 못했습니다.'}
+};
+document.getElementById('notice').hidden=!API;
+let saved,savedName;try{saved=sessionStorage.getItem('pw');savedName=localStorage.getItem('name')}catch(e){}
+if(savedName)document.getElementById('name').value=savedName;
+if(saved&&savedName)unlock(saved,savedName).catch(()=>{try{sessionStorage.removeItem('pw')}catch(e){}});
 </script>
 </body>
 </html>
