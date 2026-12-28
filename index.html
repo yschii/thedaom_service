@@ -156,17 +156,19 @@ function li(x){
 }
 function row(a,id){
   const d=el('div','row');d.append(a);if(!API)return d;
-  const b=el('button','chk');b.type='button';b.dataset.id=id;mark(b);
+  const box=el('div');
+  const b=el('button','chk');b.type='button';b.dataset.id=id;
   b.onclick=async()=>{
     b.disabled=true;
     try{marks=toMap((await call('check',{item:id,on:!(marks.get(id)||[])[1]})).checks);$('smsg').textContent='';paint()}
     catch(err){$('smsg').textContent='체크를 저장하지 못했습니다.'}
     b.disabled=false;
   };
-  d.append(b);return d;
+  d.append(b);box.append(d,el('div','mut'));mark(b);return box;
 }
 function mark(b){
-  const[n,mine]=marks.get(b.dataset.id)||[0,0];
+  const[n,mine,names=[]]=marks.get(b.dataset.id)||[0,0];
+  b.parentElement.nextSibling.textContent=names.length?'체크: '+names.join(', '):'';
   b.textContent='✓ '+n;b.setAttribute('aria-pressed',!!mine);b.setAttribute('aria-label','체크 '+n);
 }
 function fill(ul,list,empty){ul.replaceChildren(...list.map(li));if(!list.length)ul.append(el('li','mut',empty))}
@@ -260,7 +262,7 @@ render();
   $('b0').replaceChildren(note,ul);$('s0').hidden=false;
 })();
 }
-const toMap=list=>new Map(list.map(([id,n,mine])=>[id,[n,mine]]));
+const toMap=list=>new Map(list.map(([id,n,mine,names])=>[id,[n,mine,names||[]]]));
 const form=document.getElementById('lock'),msg=document.getElementById('msg');
 const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
 async function unlock(pw,name){

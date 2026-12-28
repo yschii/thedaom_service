@@ -22,7 +22,7 @@ const ok=r=>{if(r.error)throw r.error;return r.data};
 // 명단(dal_members)이 비어 있으면 누구나, 한 명이라도 있으면 명단의 이름만 통과한다.
 const clean=s=>String(s).normalize('NFC').trim();
 const member=async(db,name)=>{const list=ok(await db.from('dal_members').select('name'));return !list.length||list.some(m=>clean(m.name)===clean(name))};
-const checks=async(db,name)=>ok(await db.rpc('dal_counts',{p_name:name})).map(r=>[r.item,Number(r.n),r.mine]);
+const checks=async(db,name)=>ok(await db.rpc('dal_counts',{p_name:name})).map(r=>[r.item,Number(r.n),r.mine,r.names]);
 
 async function handle(req){
   if(req.method!=='POST')return reply({error:'method'},405);

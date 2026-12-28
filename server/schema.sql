@@ -10,9 +10,10 @@ alter table public.dal_checks enable row level security;
 revoke all on public.dal_visits, public.dal_checks from anon, authenticated;
 grant select, insert, delete on public.dal_visits, public.dal_checks to service_role;
 
-create or replace function public.dal_counts(p_name text)
-returns table(item text, n bigint, mine boolean) language sql stable as
-$$ select c.item, count(*), bool_or(c.name=p_name) from public.dal_checks c group by c.item $$;
+drop function if exists public.dal_counts(text);
+create function public.dal_counts(p_name text)
+returns table(item text, n bigint, mine boolean, names text[]) language sql stable as
+$$ select c.item, count(*), bool_or(c.name=p_name), array_agg(c.name order by c.name) from public.dal_checks c group by c.item $$;
 revoke execute on function public.dal_counts(text) from public, anon, authenticated;
 grant execute on function public.dal_counts(text) to service_role;
 
