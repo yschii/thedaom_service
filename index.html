@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>지원사업 공고 달력</title>
 <meta name="claude:search" content="지원사업 접수 마감일과 새 공고를 한 개의 월간 달력에서 보는 페이지. 날짜별 공고, 추천 공고, 이달의 공고 예정, 상시·미정을 펼쳐 본다. 마감 캘린더, 공고 일정표.">
 <style>
-:root{--bg:#f7f7f5;--card:#fff;--fg:#1d1d1b;--mut:#6d6d68;--line:#e3e3de;--acc:#2f5fd0;--hot:#c4412d;--soft:#e9eefb}
+:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--fg:#1d1d1b;--mut:#6d6d68;--line:#e3e3de;--acc:#2f5fd0;--hot:#c4412d;--soft:#e9eefb}
 @media (prefers-color-scheme:dark){:root{--bg:#171716;--card:#222220;--fg:#ecece8;--mut:#9b9b94;--line:#383834;--acc:#86a8f5;--hot:#ee7c68;--soft:#28314a}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
@@ -40,7 +41,7 @@ li{background:var(--card);border:1px solid var(--line);border-radius:10px;paddin
 .tag.hot{color:var(--hot);border-color:var(--hot)}
 details{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:12px 2px}
 details details{margin:4px 0 8px}
-.day small.n{background:var(--soft);color:var(--acc)}.day small.d{background:var(--fg);color:var(--card)}.day.hot small.d{background:var(--hot)}
+.day small.n{background:var(--soft);color:var(--acc)}.day small.d{background:#000;color:#fff;border:1px solid var(--mut)}.day.hot small.d{background:#c4412d;border-color:#c4412d;color:#fff}
 .day.hot small.n{background:var(--soft);color:var(--acc)}
 #q{width:100%;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
 #q:focus{outline:2px solid var(--acc);outline-offset:-1px}
