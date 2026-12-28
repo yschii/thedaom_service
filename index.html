@@ -79,7 +79,7 @@ main>details>div{padding:8px 8px 2px}
 <main id="app" hidden>
 <h1>지원사업 공고 달력</h1>
 <div class="mut" id="meta"></div>
-<input id="q" type="search" placeholder="공고 검색 (예: 로봇, 부산 바우처)" aria-label="공고 검색" autocomplete="off">
+<input id="q" type="search" placeholder="공고 검색 (예: 신산업, 바우처)" aria-label="공고 검색" autocomplete="off">
 <div id="found" aria-live="polite"></div>
 <div class="bar">
 <button id="prev" aria-label="이전 달">‹</button><b id="month"></b><button id="next" aria-label="다음 달">›</button>
@@ -115,7 +115,7 @@ const D=window.DATA,pad=n=>String(n).padStart(2,'0');
 const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));
 const key=d=>String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate());
 const today=key(now);
-const items=D.rows.trim().split('\n').map(l=>{const[d,r,f,t,id]=l.split('|');const[p,s]=((D.post||{})[id]||'').split('/');return{d,t,id,p,s}});
+const items=(D.rows||'').trim().split('\n').filter(Boolean).map(l=>{const[d,r,f,t,id]=l.split('|');const[p,s]=((D.post||{})[id]||'').split('/');return{d,t,id,p,s}});
 // 시트와 게시판의 모든 공고를 담는다. 같은 링크·제목이거나 '같은 공고'로 표시된 것은 한 번만 보인다.
 const ADDED=Object.assign({},window.SEEN,D.added);
 const norm=t=>t.toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
@@ -210,7 +210,7 @@ function render(){
     cells.push(b);
   }
   $('cal').replaceChildren(...cells);
-  $('legend').textContent='진한 숫자: 그날 마감 (7일 안이면 빨강) · 파란 숫자: 그날 올라온 공고·접수 시작';
+  $('legend').textContent='참고: 검은 숫자: 그날 마감 · 빨간 숫자: 그날 마감 (7일 안) · 파란 숫자: 그날 올라온 공고·접수 시작';
   const md=k=>(+k.slice(2,4))+'월 '+(+k.slice(4))+'일';
   const day=items.filter(x=>x.d===sel||x.s===sel||isNew(x,sel)).sort(byD);
   $('h1').textContent=md(sel)+' 공고 '+day.length+'건';group('b1',day,'이 날짜의 마감·새 공고·접수 시작이 없습니다.');
@@ -245,12 +245,14 @@ $('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
 $('meta').textContent='시트 기준 '+D.updated+' (KST)';
 render();
 (function(){
-  const A=window.AI;if(!A)return;
+  const A=window.AI;
+  if(!A||!A.posted){$('s1').open=true;return} // 요약이 없으면 날짜별 공고를 펼친다
   const md=k=>(+k.slice(2,4))+'/'+(+k.slice(4));
   const link=el('a',null,'flow 원문 글 ('+A.file+')');link.href=A.post;link.target='_blank';link.rel='noopener';
-  const note=el('div','mut',A.stats);note.append(el('br'),link);
+  const list=A.items||[],note=el('div','mut',A.stats);
+  if(A.posted<today)note.prepend('오늘 새 보고서가 아직 없어 '+md(A.posted)+' 보고서를 보여줍니다.',el('br'));note.append(el('br'),link);
   const ul=el('ul');
-  for(const [t,d,cond,sum,u] of A.items){
+  for(const [t,d,cond,sum,u] of list){
     const e=el('li'),top=el('div');
     if(d){const n=dday(d);top.append(el('span','tag'+(n>=0&&n<=7?' hot':''),'마감 '+md(d)+' · '+(n>0?'D-'+n:n?'지남':'D-day')))}
     else top.append(el('span','tag','상시·미정'));
@@ -258,7 +260,8 @@ render();
     if(u){const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';const same=items.find(x=>(x.url||url(x.id))===u);name=row(a,same?same.id:u)}
     e.append(top,name,el('div','mut',sum),el('div','mut','조건: '+cond));ul.append(e);
   }
-  $('h0').textContent='AI 요약 · '+md(A.posted)+' 적합 '+A.items.length+'건';
+  if(!list.length)ul.append(el('li','mut','이 보고서에는 적합한 공고가 없습니다.'));
+  $('h0').textContent='AI 요약 · '+md(A.posted)+' 적합 '+list.length+'건';
   $('b0').replaceChildren(note,ul);$('s0').hidden=false;
 })();
 }
@@ -302,6 +305,8 @@ async function showLog(){
   }catch(err){smsg.textContent='접속 기록을 불러오지 못했습니다.'}
 }
 function fail(err){
+  form.hidden=false;document.getElementById('app').hidden=true;document.getElementById('side').hidden=true;
+  console.error(err);
   const m=err.message;
   msg.textContent=err.name==='OperationError'?'비밀번호가 맞지 않습니다.'
     :m==='member'?'등록되지 않은 이름입니다. 관리자에게 등록을 요청하세요.'
