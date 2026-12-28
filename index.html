@@ -45,6 +45,11 @@ details details{margin:4px 0 8px}
 #q{width:100%;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
 #q:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #found h2{margin-top:14px}
+#s1{--c:#2f5fd0}#s4{--c:#1f8a5b}#s6{--c:#c06a0a}
+@media (prefers-color-scheme:dark){#s1{--c:#86a8f5}#s4{--c:#62c99a}#s6{--c:#eaa453}}
+main>details{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-left:6px solid var(--c);border-radius:10px;margin-top:8px;overflow:hidden}
+main>details>summary{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:12px}
+main>details>div{padding:8px 8px 2px}
 </style>
 </head>
 <body>
@@ -59,7 +64,6 @@ details details{margin:4px 0 8px}
 <div class="grid" id="cal"></div>
 <p class="mut" id="legend"></p>
 <details id="s1" open><summary id="h1"></summary><div id="b1"></div></details>
-<details id="s2"><summary id="h2"></summary><div id="b2"></div></details>
 <details id="s4"><summary id="h4"></summary><div id="b4"></div></details>
 <details id="s6"><summary id="h6"></summary><div id="b6"></div></details>
 <p class="mut" id="foot"></p>
@@ -152,8 +156,6 @@ function render(){
   const day=items.filter(x=>x.d===sel||x.s===sel||isNew(x,sel)).sort(byR);
   const more=extra(sel);$('h1').textContent=md(sel)+' 공고 '+(day.length+more.length)+'건';group('b1',day,'이 날짜의 마감·새 공고·접수 시작이 없습니다.');
   if(more.length){const ul=$('b1').firstChild;if(!day.length)ul.replaceChildren();ul.append(...more.map(freshLi))}
-  const rec=live.filter(x=>x.r===3).sort(byD);
-  $('h2').textContent='추천 공고 '+rec.length+'건';group('b2',rec,'추천 공고가 없습니다.');
   planBox(String(y).slice(2)+pad(m+1));
   const open=live.filter(x=>!x.d).sort(byR);
   $('h6').textContent='상시·마감 미정 '+open.length+'건';group('b6',open,'해당하는 공고가 없습니다.');
