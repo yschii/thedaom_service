@@ -19,6 +19,9 @@ async function same(a,b){
 }
 
 const ok=r=>{if(r.error)throw r.error;return r.data};
+// 명단(dal_members)이 비어 있으면 누구나, 한 명이라도 있으면 명단의 이름만 통과한다.
+const clean=s=>String(s).normalize('NFC').trim();
+const member=async(db,name)=>{const list=ok(await db.from('dal_members').select('name'));return !list.length||list.some(m=>clean(m.name)===clean(name))};
 const checks=async(db,name)=>ok(await db.rpc('dal_counts',{p_name:name})).map(r=>[r.item,Number(r.n),r.mine]);
 
 async function handle(req){
@@ -28,6 +31,7 @@ async function handle(req){
   const name=String(q.name||'').trim().slice(0,20);
   if(!name)return reply({error:'name'},400);
   const db=createClient(env('SUPABASE_URL'),key(),{auth:{persistSession:false}});
+  if(!await member(db,name))return reply({error:'member'},403);
 
   if(q.action==='visit'){
     const ip=(req.headers.get('x-forwarded-for')||'').split(',')[0].trim();

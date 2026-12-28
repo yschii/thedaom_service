@@ -15,3 +15,9 @@ returns table(item text, n bigint, mine boolean) language sql stable as
 $$ select c.item, count(*), bool_or(c.name=p_name) from public.dal_checks c group by c.item $$;
 revoke execute on function public.dal_counts(text) from public, anon, authenticated;
 grant execute on function public.dal_counts(text) to service_role;
+
+-- 접속을 허용할 이름. Table Editor에서 넣고 지웁니다. 비어 있으면 제한하지 않습니다.
+create table if not exists public.dal_members(name text primary key);
+alter table public.dal_members enable row level security;
+revoke all on public.dal_members from anon, authenticated;
+grant select on public.dal_members to service_role;

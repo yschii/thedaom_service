@@ -8,6 +8,9 @@
    - `ADMIN_PASSWORD`: 접속 기록을 볼 때 쓰는 별도 값 (14자 이상 권장)
 5. 함수 주소(`https://<프로젝트>.supabase.co/functions/v1/dalryeok`)를 `index.html`의 `const API=''` 에 넣고 main에 올립니다.
 
+- 접속 허용 이름은 Table Editor의 `dal_members` 표에 넣고 지웁니다. 표가 비어 있으면 누구나 접속합니다.
+- 서버에 연결되지 않으면 이름을 확인할 수 없어 달력이 열리지 않습니다.
+- 이름 확인은 화면에서 막는 방식입니다. 비밀번호를 아는 사람은 `enc.js`를 직접 풀 수 있습니다.
 - 접속 기록(이름, IP, 브라우저, 시각)은 90일 뒤 다음 접속 때 지워집니다.
 - IP는 `x-forwarded-for` 값이라 참고용입니다. 이름도 본인 확인이 되지 않습니다.
 - 달력 비밀번호를 바꾸면 `SITE_PASSWORD`도 같이 바꿔야 합니다.
