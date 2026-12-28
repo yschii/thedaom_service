@@ -101,7 +101,7 @@ main>details>div{padding:8px 8px 2px}
 <script src="enc.js"></script>
 <script>
 // 접속 기록·체크 서버 주소 (server/README.md). 비어 있으면 두 기능은 꺼진다.
-const API='';
+const API='https://ywnwuldebokayyechyaw.supabase.co/functions/v1/dalryeok';
 let user={name:'',pw:''},marks=new Map(),paint=()=>{};
 async function call(action,more){
   const r=await fetch(API,{method:'POST',body:JSON.stringify({action,name:user.name,pw:user.pw,...more})});
