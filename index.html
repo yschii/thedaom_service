@@ -45,15 +45,25 @@ details details{margin:4px 0 8px}
 #q{width:100%;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
 #q:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #found h2{margin-top:14px}
-#s1{--c:#2f5fd0}#s4{--c:#1f8a5b}#s6{--c:#c06a0a}
-@media (prefers-color-scheme:dark){#s1{--c:#86a8f5}#s4{--c:#62c99a}#s6{--c:#eaa453}}
+#s0{--c:#7a46c9}#s1{--c:#2f5fd0}#s4{--c:#1f8a5b}#s6{--c:#c06a0a}
+@media (prefers-color-scheme:dark){#s0{--c:#b794f4}#s1{--c:#86a8f5}#s4{--c:#62c99a}#s6{--c:#eaa453}}
 main>details{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-left:6px solid var(--c);border-radius:10px;margin-top:8px;overflow:hidden}
 main>details>summary{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:12px}
 main>details>div{padding:8px 8px 2px}
+#lock{max-width:320px;margin:18vh auto;padding:0 16px;text-align:center}
+#lock input,#lock button{width:100%;box-sizing:border-box;margin-top:8px;padding:12px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
+#lock button{background:var(--acc);color:#fff;border-color:var(--acc)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
+<form id="lock">
+<h1>지원사업 공고 달력</h1>
+<input id="pw" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" required>
+<button>들어가기</button>
+<p class="mut" id="msg" aria-live="polite"></p>
+</form>
+<main id="app" hidden>
 <h1>지원사업 공고 달력</h1>
 <div class="mut" id="meta"></div>
 <input id="q" type="search" placeholder="공고 검색 (예: 로봇, 부산 바우처)" aria-label="공고 검색" autocomplete="off">
@@ -63,16 +73,15 @@ main>details>div{padding:8px 8px 2px}
 </div>
 <div class="grid" id="cal"></div>
 <p class="mut" id="legend"></p>
+<details id="s0" hidden><summary id="h0"></summary><div id="b0"></div></details>
 <details id="s1" open><summary id="h1"></summary><div id="b1"></div></details>
 <details id="s4"><summary id="h4"></summary><div id="b4"></div></details>
 <details id="s6"><summary id="h6"></summary><div id="b6"></div></details>
 <p class="mut" id="foot"></p>
 </main>
-<script src="data.js"></script>
-<script src="plan.js"></script>
-<script src="all.js"></script>
-<script src="board.js"></script>
+<script src="enc.js"></script>
 <script>
+function startApp(){
 const D=window.DATA,pad=n=>String(n).padStart(2,'0');
 const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));
 const key=d=>String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate());
@@ -184,6 +193,41 @@ $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
 $('meta').textContent='시트 기준 '+D.updated+' (KST)';
 render();
+(function(){
+  const A=window.AI;if(!A)return;
+  const md=k=>(+k.slice(2,4))+'/'+(+k.slice(4));
+  const link=el('a',null,'flow 원문 글 ('+A.file+')');link.href=A.post;link.target='_blank';link.rel='noopener';
+  const note=el('div','mut',A.stats);note.append(el('br'),link);
+  const ul=el('ul');
+  for(const [t,d,cond,sum,u] of A.items){
+    const e=el('li'),top=el('div');
+    if(d){const n=dday(d);top.append(el('span','tag'+(n>=0&&n<=7?' hot':''),'마감 '+md(d)+' · '+(n>0?'D-'+n:n?'지남':'D-day')))}
+    else top.append(el('span','tag','상시·미정'));
+    let name=el('div',null,t);if(u){name=el('div');const a=el('a',null,t);a.href=u;a.target='_blank';a.rel='noopener';name.append(a)}
+    e.append(top,name,el('div','mut',sum),el('div','mut','조건: '+cond));ul.append(e);
+  }
+  $('h0').textContent='AI 요약 · '+md(A.posted)+' 적합 '+A.items.length+'건';
+  $('b0').replaceChildren(note,ul);$('s0').hidden=false;
+})();
+}
+const form=document.getElementById('lock'),msg=document.getElementById('msg');
+const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+async function unlock(pw){
+  const E=window.ENC;
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(E.salt),iterations:E.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const code=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(E.iv)},k,bytes(E.data)));
+  const sc=document.createElement('script');sc.textContent=code;document.body.append(sc);
+  form.hidden=true;document.getElementById('app').hidden=false;startApp();
+  try{sessionStorage.setItem('pw',pw)}catch(e){}
+}
+form.onsubmit=async e=>{
+  e.preventDefault();msg.textContent='확인 중…';
+  try{await unlock(document.getElementById('pw').value)}
+  catch(err){msg.textContent=err.name==='OperationError'?'비밀번호가 맞지 않습니다.':'화면을 열지 못했습니다. 새로고침해 주세요.'}
+};
+let saved;try{saved=sessionStorage.getItem('pw')}catch(e){}
+if(saved)unlock(saved).catch(()=>{try{sessionStorage.removeItem('pw')}catch(e){}});
 </script>
 </body>
 </html>
