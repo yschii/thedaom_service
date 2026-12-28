@@ -57,10 +57,14 @@ main>details>div{padding:8px 8px 2px}
 .row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.row a{min-width:0;overflow-wrap:anywhere}
 .chk{flex:none;padding:2px 10px;font-size:13px}
 #s7{--c:#b0306a}@media (prefers-color-scheme:dark){#s7{--c:#f08cb8}}
+#left{max-width:720px;margin:0 auto;padding:0 14px}
+#left>details{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-left:6px solid var(--c);border-radius:10px;overflow:hidden}
+#left>details>summary{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:12px}
+#left>details>div{padding:8px 8px 2px}
+#left li{font-size:13px;padding:8px 10px}
 #side{max-width:720px;margin:0 auto;padding:0 14px 32px}
 #side li{font-size:12px;padding:6px 8px;overflow-wrap:anywhere}
-#side input,#side button{font:inherit;font-size:13px;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--fg)}
-@media (min-width:1200px){#side{position:fixed;top:20px;right:12px;width:220px;max-height:calc(100vh - 40px);overflow:auto;padding:0}}
+@media (min-width:1200px){#left,#side{position:fixed;top:20px;width:min(300px,calc(50vw - 384px));max-height:calc(100vh - 40px);overflow:auto;padding:0}#left{left:12px}#side{right:12px}}
 </style>
 </head>
 <body>
@@ -82,20 +86,18 @@ main>details>div{padding:8px 8px 2px}
 </div>
 <div class="grid" id="cal"></div>
 <p class="mut" id="legend"></p>
-<details id="s0" hidden><summary id="h0"></summary><div id="b0"></div></details>
-<details id="s1" open><summary id="h1"></summary><div id="b1"></div></details>
+<details id="s0" open hidden><summary id="h0"></summary><div id="b0"></div></details>
+<details id="s1"><summary id="h1"></summary><div id="b1"></div></details>
 <details id="s7" hidden><summary id="h7"></summary><div id="b7"></div></details>
 <details id="s4"><summary id="h4"></summary><div id="b4"></div></details>
 <details id="s6"><summary id="h6"></summary><div id="b6"></div></details>
 <p class="mut" id="foot"></p>
 </main>
+<aside id="left"></aside>
 <aside id="side" hidden>
 <div class="mut" id="who"></div>
-<form id="admin">
-<input id="apw" type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="off" required>
-<button>접속 기록 보기</button>
-</form>
 <p class="mut" id="smsg" aria-live="polite"></p>
+<div class="mut" id="logn"></div>
 <ul id="log"></ul>
 </aside>
 <script src="enc.js"></script>
@@ -274,8 +276,28 @@ async function unlock(pw,name){
   try{sessionStorage.setItem('pw',pw);localStorage.setItem('name',name)}catch(e){}
   document.getElementById('side').hidden=false;
   document.getElementById('who').textContent=name+' 님';
-  if(!API){document.getElementById('admin').hidden=true;return}
-  document.getElementById('s7').hidden=false;paint();
+  if(!API)return;
+  document.getElementById('s7').hidden=false;paint();placeChecked();showLog();
+}
+// 넓은 화면에서는 '체크 표시'를 왼쪽 여백에 펼쳐 둔다
+const wide=matchMedia('(min-width:1200px)');
+function placeChecked(){
+  const box=document.getElementById('s7');
+  if(wide.matches){document.getElementById('left').append(box);box.open=true}
+  else{document.getElementById('s4').before(box);box.open=false}
+}
+wide.addEventListener('change',()=>{if(user.name&&API)placeChecked()});
+async function showLog(){
+  const smsg=document.getElementById('smsg'),log=document.getElementById('log');
+  try{
+    const{visits}=await call('log');
+    document.getElementById('logn').textContent='최근 접속 '+visits.length+'건';
+    log.replaceChildren(...visits.map(v=>{
+      const li=document.createElement('li');li.title=v.agent;
+      const when=new Date(v.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+      li.textContent=when+' · '+v.name+' · '+v.ip;return li;
+    }));
+  }catch(err){smsg.textContent='접속 기록을 불러오지 못했습니다.'}
 }
 function fail(err){
   const m=err.message;
@@ -290,19 +312,6 @@ form.onsubmit=async e=>{
   if(!name){msg.textContent='이름을 적어 주세요.';return}
   try{await unlock(document.getElementById('pw').value,name)}
   catch(fault){fail(fault)}
-};
-document.getElementById('admin').onsubmit=async e=>{
-  e.preventDefault();
-  const smsg=document.getElementById('smsg'),log=document.getElementById('log'),apw=document.getElementById('apw');
-  try{
-    const{visits}=await call('log',{admin:apw.value});
-    apw.value='';smsg.textContent='최근 접속 '+visits.length+'건';
-    log.replaceChildren(...visits.map(v=>{
-      const li=document.createElement('li');li.title=v.agent;
-      const when=new Date(v.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-      li.textContent=when+' · '+v.name+' · '+v.ip;return li;
-    }));
-  }catch(err){log.replaceChildren();smsg.textContent=err.message==='admin'?'관리자 비밀번호가 맞지 않습니다.':'접속 기록을 불러오지 못했습니다.'}
 };
 document.getElementById('notice').hidden=!API;
 let saved,savedName;try{saved=sessionStorage.getItem('pw');savedName=localStorage.getItem('name')}catch(e){}

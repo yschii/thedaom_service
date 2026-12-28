@@ -1,5 +1,5 @@
 // 달력의 접속 기록과 체크 수를 저장하는 Supabase Edge Function.
-// 함수 이름: dalryeok / "Verify JWT" 끄기 / Secret: SITE_PASSWORD(달력 비밀번호), ADMIN_PASSWORD(접속 기록 보기)
+// 함수 이름: dalryeok / "Verify JWT" 끄기 / Secret: SITE_PASSWORD(달력 비밀번호)
 import {createClient} from 'npm:@supabase/supabase-js@2';
 
 const ORIGIN='https://yschii.github.io';
@@ -47,7 +47,6 @@ async function handle(req){
     return reply({checks:await checks(db,name)});
   }
   if(q.action==='log'){
-    if(!await same(q.admin,env('ADMIN_PASSWORD')))return reply({error:'admin'},403);
     const visits=ok(await db.from('dal_visits').select('at,name,ip,agent').order('at',{ascending:false}).limit(200));
     return reply({visits});
   }
