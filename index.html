@@ -64,7 +64,6 @@ main>details>div{padding:8px 8px 2px}
 #left>details>div{padding:8px 8px 2px}
 #left li{font-size:13px;padding:8px 10px}
 #side{max-width:720px;margin:0 auto;padding:0 14px 32px}
-#side li{font-size:12px;padding:6px 8px;overflow-wrap:anywhere}
 @media (min-width:1200px){#left,#side{position:fixed;top:20px;width:min(300px,calc(50vw - 384px));max-height:calc(100vh - 40px);overflow:auto;padding:0}#left{left:12px}#side{right:12px}}
 </style>
 </head>
@@ -98,8 +97,6 @@ main>details>div{padding:8px 8px 2px}
 <aside id="side" hidden>
 <div class="mut" id="who"></div>
 <p class="mut" id="smsg" aria-live="polite"></p>
-<div class="mut" id="logn"></div>
-<ul id="log"></ul>
 </aside>
 <script src="enc.js"></script>
 <script>
@@ -283,7 +280,7 @@ async function unlock(pw,name){
   document.getElementById('side').hidden=false;
   document.getElementById('who').textContent=name+' 님';
   if(!API)return;
-  document.getElementById('s7').hidden=false;paint();placeChecked();showLog();
+  document.getElementById('s7').hidden=false;paint();placeChecked();
 }
 // 넓은 화면에서는 '체크 표시'를 왼쪽 여백에 펼쳐 둔다
 const wide=matchMedia('(min-width:1200px)');
@@ -293,18 +290,6 @@ function placeChecked(){
   else{document.getElementById('s4').before(box);box.open=false}
 }
 wide.addEventListener('change',()=>{if(user.name&&API)placeChecked()});
-async function showLog(){
-  const smsg=document.getElementById('smsg'),log=document.getElementById('log');
-  try{
-    const{visits}=await call('log');
-    document.getElementById('logn').textContent='최근 접속 '+visits.length+'건';
-    log.replaceChildren(...visits.map(v=>{
-      const li=document.createElement('li');li.title=v.agent;
-      const when=new Date(v.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-      li.textContent=when+' · '+v.name+' · '+v.ip;return li;
-    }));
-  }catch(err){smsg.textContent='접속 기록을 불러오지 못했습니다.'}
-}
 function fail(err){
   form.hidden=false;document.getElementById('app').hidden=true;document.getElementById('side').hidden=true;
   console.error(err);

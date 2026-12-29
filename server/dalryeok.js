@@ -46,10 +46,6 @@ async function handle(req){
            :await db.from('dal_checks').delete().match({item,name}));
     return reply({checks:await checks(db,name)});
   }
-  if(q.action==='log'){
-    const visits=ok(await db.from('dal_visits').select('at,name,ip,agent').order('at',{ascending:false}).limit(200));
-    return reply({visits});
-  }
   return reply({error:'action'},400);
 }
 
