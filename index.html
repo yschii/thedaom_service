@@ -56,7 +56,8 @@ main>details>div{padding:8px 8px 2px}
 #lock button{background:var(--acc);color:#fff;border-color:var(--acc)}
 [hidden]{display:none!important}
 .row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.row a{min-width:0;overflow-wrap:anywhere}
-.chk{flex:none;padding:2px 10px;font-size:13px}
+.chk{flex:none;padding:2px 10px;font-size:13px}.chk[aria-pressed=true]{background:#ffd43b;border-color:#e0ac00;color:#1d1d1b}
+.day small.star,.day.hot small.star{background:#ffd43b;color:#1d1d1b}
 #s7{--c:#b0306a}@media (prefers-color-scheme:dark){#s7{--c:#f08cb8}}
 #left{max-width:720px;margin:0 auto;padding:0 14px}
 #left>details{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-left:6px solid var(--c);border-radius:10px;overflow:hidden}
@@ -100,7 +101,7 @@ main>details>div{padding:8px 8px 2px}
 </aside>
 <script src="enc.js"></script>
 <script>
-// 접속 기록·체크 서버 주소 (server/README.md). 비어 있으면 두 기능은 꺼진다.
+// 접속 기록·별표 서버 주소 (server/README.md). 비어 있으면 두 기능은 꺼진다.
 const API='https://ywnwuldebokayyechyaw.supabase.co/functions/v1/dalryeok';
 let user={name:'',pw:''},marks=new Map(),paint=()=>{};
 async function call(action,more){
@@ -159,15 +160,15 @@ function row(a,id){
   b.onclick=async()=>{
     b.disabled=true;
     try{marks=toMap((await call('check',{item:id,on:!(marks.get(id)||[])[1]})).checks);$('smsg').textContent='';paint()}
-    catch(err){$('smsg').textContent='체크를 저장하지 못했습니다.'}
+    catch(err){$('smsg').textContent='별표를 저장하지 못했습니다.'}
     b.disabled=false;
   };
   d.append(b);box.append(d,el('div','mut'));mark(b);return box;
 }
 function mark(b){
   const[n,mine,names=[]]=marks.get(b.dataset.id)||[0,0];
-  b.parentElement.nextSibling.textContent=names.length?'체크: '+names.join(', '):'';
-  b.textContent='✓ '+n;b.setAttribute('aria-pressed',!!mine);b.setAttribute('aria-label','체크 '+n);
+  b.parentElement.nextSibling.textContent=names.length?'별표: '+names.join(', '):'';
+  b.textContent=(mine?'★ ':'☆ ')+n;b.setAttribute('aria-pressed',!!mine);b.setAttribute('aria-label','별표 '+n);
 }
 function fill(ul,list,empty){ul.replaceChildren(...list.map(li));if(!list.length)ul.append(el('li','mut',empty))}
 const PL=window.PLAN||[];
@@ -190,6 +191,14 @@ function planBox(ym){
   $('b4').replaceChildren(el('div','mut','통합공고에 적힌 월 단위 계획입니다. 날짜는 정해지지 않았고 바뀔 수 있습니다. 위 달력에서 달을 넘기면 그 달 예정이 나옵니다.'),ul,d,d2);
 }
 const isNew=(x,k)=>x.p===k||x.first===k||ADDED[x.id]===k;
+// 별표한 공고의 마감일에 노란 별과 건수를 표시한다
+function starCell(b){
+  const n=items.filter(x=>x.d===b.dataset.k&&marks.has(x.id)).length;
+  let s=b.querySelector('.star');
+  if(!n){if(s)s.remove()}
+  else{if(!s){s=el('small','star');b.querySelector('.marks').append(s)}s.textContent='★'+n}
+  b.disabled=!!b.dataset.empty&&!n;
+}
 function render(){
   const y=view.getFullYear(),m=view.getMonth();
   const byD=(a,b)=>(a.d||'999999').localeCompare(b.d||'999999');
@@ -202,13 +211,13 @@ function render(){
     const due=dated.filter(x=>x.d===k).length,neu=items.filter(x=>x.s===k||isNew(x,k)).length;
     const b=el('button','day'+(k===today?' today':'')+(due&&dday(k)<=7?' hot':''));
     const marks=el('span','marks');if(due)marks.append(el('small','d',due));if(neu)marks.append(el('small','n',neu));
-    b.append(el('span',null,d),marks);if(!due&&!neu&&k!==today)b.disabled=true;
+    b.append(el('span',null,d),marks);b.dataset.k=k;if(!due&&!neu&&k!==today)b.dataset.empty=1;starCell(b);
     b.setAttribute('aria-pressed',k===sel);
     b.onclick=()=>{sel=k;$('s1').open=true;render()};
     cells.push(b);
   }
   $('cal').replaceChildren(...cells);
-  $('legend').textContent='참고: 검은 숫자: 그날 마감 · 빨간 숫자: 그날 마감 (7일 안) · 파란 숫자: 그날 올라온 공고·접수 시작';
+  $('legend').textContent='참고: 검은 숫자: 그날 마감 · 빨간 숫자: 그날 마감 (7일 안) · 파란 숫자: 그날 올라온 공고·접수 시작'+(API?' · 노란 별: 별표한 공고의 마감일':'');
   const md=k=>(+k.slice(2,4))+'월 '+(+k.slice(4))+'일';
   const day=items.filter(x=>x.d===sel||x.s===sel||isNew(x,sel)).sort(byD);
   $('h1').textContent=md(sel)+' 공고 '+day.length+'건';group('b1',day,'이 날짜의 마감·새 공고·접수 시작이 없습니다.');
@@ -234,8 +243,9 @@ function search(){
 }
 paint=()=>{
   const list=items.filter(x=>marks.has(x.id)).sort((a,b)=>marks.get(b.id)[0]-marks.get(a.id)[0]||(a.d||'999999').localeCompare(b.d||'999999'));
-  $('h7').textContent='체크 표시 '+list.length+'건';group('b7',list,'체크한 공고가 없습니다.');
+  $('h7').textContent='별표 '+list.length+'건';group('b7',list,'별표한 공고가 없습니다.');
   document.querySelectorAll('.chk').forEach(mark);
+  document.querySelectorAll('.day').forEach(starCell);
 };
 $('q').addEventListener('input',search);
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
@@ -282,7 +292,7 @@ async function unlock(pw,name){
   if(!API)return;
   document.getElementById('s7').hidden=false;paint();placeChecked();
 }
-// 넓은 화면에서는 '체크 표시'를 왼쪽 여백에 펼쳐 둔다
+// 넓은 화면에서는 '별표' 목록을 왼쪽 여백에 펼쳐 둔다
 const wide=matchMedia('(min-width:1200px)');
 function placeChecked(){
   const box=document.getElementById('s7');
