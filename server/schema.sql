@@ -1,5 +1,6 @@
 -- Supabase SQL Editor에서 한 번 실행합니다. 기존 표와 겹치지 않게 dal_ 을 붙였습니다.
 create table if not exists public.dal_visits(
+  id bigint generated always as identity primary key, -- Table Editor에서 행을 지우려면 필요
   at timestamptz not null default now(), name text not null, ip text not null default '', agent text not null default '');
 create table if not exists public.dal_checks(
   item text not null, name text not null, primary key(item,name));
