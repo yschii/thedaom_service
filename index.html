@@ -60,10 +60,11 @@ main>details>div{padding:8px 8px 2px}
 .day small.star,.day.hot small.star{background:#ffd43b;color:#1d1d1b}
 #s7{--c:#b0306a}@media (prefers-color-scheme:dark){#s7{--c:#f08cb8}}
 #left{max-width:720px;margin:0 auto;padding:0 14px}
-#left>details{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-left:6px solid var(--c);border-radius:10px;overflow:hidden}
-#left>details>summary{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:12px}
-#left>details>div{padding:8px 8px 2px}
-#left li{font-size:13px;padding:8px 10px}
+#left>details,#side>details{border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-left:6px solid var(--c);border-radius:10px;overflow:hidden}
+#left>details>summary,#side>details>summary{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);padding:12px}
+#left>details>div,#side>details>div{padding:8px 8px 2px}
+#left li,#side li{font-size:13px;padding:8px 10px}
+#side>details{margin-top:8px}
 #side{max-width:720px;margin:0 auto;padding:0 14px 32px}
 @media (min-width:1200px){#left,#side{position:fixed;top:20px;width:min(300px,calc(50vw - 384px));max-height:calc(100vh - 40px);overflow:auto;padding:0}#left{left:12px}#side{right:12px}}
 </style>
@@ -213,7 +214,7 @@ function render(){
     const marks=el('span','marks');if(due)marks.append(el('small','d',due));if(neu)marks.append(el('small','n',neu));
     b.append(el('span',null,d),marks);b.dataset.k=k;if(!due&&!neu&&k!==today)b.dataset.empty=1;starCell(b);
     b.setAttribute('aria-pressed',k===sel);
-    b.onclick=()=>{sel=k;$('s1').open=true;render()};
+    b.onclick=()=>{sel=k;$('s1').open=true;render();$('side').scrollTop=0};
     cells.push(b);
   }
   $('cal').replaceChildren(...cells);
@@ -289,6 +290,7 @@ async function unlock(pw,name){
   try{sessionStorage.setItem('pw',pw);localStorage.setItem('name',name)}catch(e){}
   document.getElementById('side').hidden=false;
   document.getElementById('who').textContent=name+' 님';
+  placeDay();
   if(!API)return;
   document.getElementById('s7').hidden=false;paint();placeChecked();
 }
@@ -299,7 +301,13 @@ function placeChecked(){
   if(wide.matches){document.getElementById('left').append(box);box.open=true}
   else{document.getElementById('s4').before(box);box.open=false}
 }
-wide.addEventListener('change',()=>{if(user.name&&API)placeChecked()});
+// 날짜별 공고는 오른쪽 여백에 펼쳐 둔다
+function placeDay(){
+  const box=document.getElementById('s1'),ai=document.getElementById('s0');
+  if(wide.matches){document.getElementById('side').append(box);box.open=true}
+  else{ai.after(box);box.open=ai.hidden}
+}
+wide.addEventListener('change',()=>{if(!user.name)return;placeDay();if(API)placeChecked()});
 function fail(err){
   form.hidden=false;document.getElementById('app').hidden=true;document.getElementById('side').hidden=true;
   console.error(err);
